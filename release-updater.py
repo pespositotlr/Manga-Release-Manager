@@ -811,7 +811,7 @@ def main():
     # 8. MANGADEX
     if "mangadex" not in skip_targets:
         print(color_text("Uploading to Mangadex...", COLOR_MANGADEX))
-        mangadex_cmd = f'py -u mangadex_uploader.py --series {toml_file} --zip "{file_path}" --chapter {chapter} --title "{chapter_name}"'
+        mangadex_cmd = f'py -u mangadex_uploader.py --series {toml_file} --zip "{file_path}" --chapter {chapter} --title "{chapter_name}" --no-partial'
         if volume:
             mangadex_cmd += f' --volume {volume}'
         print(color_text(mangadex_cmd, COLOR_MANGADEX))
@@ -821,13 +821,17 @@ def main():
         result = run_cmd_stream(
             mangadex_cmd,
             cwd=uploader_locations["mangadex_uploader"],
-            input_data="y\n",
+            # --no-partial + empty stdin: if pages are still missing after retries,
+            # the uploader abandons the session instead of committing a partial chapter.
+            input_data="",
             env=env,
             shell=True,
             color=COLOR_MANGADEX
         )
 
         print(color_text(f"MangaDex: Return Code: {result.returncode}", COLOR_MANGADEX))
+        if result.returncode != 0:
+            print(color_text("⚠️ MangaDex upload failed; nothing partial was committed. Re-run it for MangaDex only.", IMPORTANT_INFO))
 
         # Extract the URL
         md_url = ""
